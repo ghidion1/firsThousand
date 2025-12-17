@@ -1,0 +1,152 @@
+You are a world-class Product Designer AND Senior Frontend Engineer.
+
+Design a modern, premium, REAL-WORLD SaaS web application called "oneHundred"
+and structure it so it can be implemented directly in React.
+
+CORE CONCEPT:
+"oneHundred" represents the first real step toward the first online income.
+This is NOT a motivational app and NOT a get-rich-quick platform.
+It is a practical, structured tool for people starting from zero.
+
+The product must feel like a REAL SaaS platform used daily,
+similar in quality to:
+Notion, Linear, Stripe Dashboard, Airbnb, Duolingo (calm mode), Vercel.
+
+TARGET USERS:
+- beginners with no clear career direction
+- people under financial pressure
+- immigrants and career switchers
+- users with low confidence but high motivation
+
+EMOTIONAL GOAL:
+When opening the app, users should feel:
+“This feels serious, safe, and finally clear.”
+
+------------------------------------------------
+MANDATORY TECH STACK (DESIGN AROUND THIS):
+- React (Vite)
+- JavaScript (ES6+)
+- React Router DOM (layouts & protected routes)
+- Redux Toolkit (global state)
+- Tailwind CSS (utility-first styling)
+- GSAP (subtle SaaS-grade animations)
+- i18n (react-i18next)
+- REST API friendly UI
+
+------------------------------------------------
+SaaS DASHBOARD REQUIREMENTS:
+- sidebar navigation (collapsible)
+- top navbar (language switcher, user menu)
+- clean data layout (cards, lists, progress)
+- clear visual hierarchy
+- scalable layout for future features
+
+------------------------------------------------
+INTERNATIONALIZATION (IMPORTANT):
+The application must fully support multiple languages:
+- Romanian
+- Russian
+- English
+- German
+
+Design considerations:
+- language switcher in top navbar
+- all text content externalized (i18n ready)
+- flexible layouts for longer translations
+- no text hard-coded in components
+
+------------------------------------------------
+DESIGN DIRECTION:
+- modern SaaS product UI
+- dashboard-first experience
+- clean grid and spacing
+- subtle dividers instead of borders
+- soft shadows and elevation
+- rounded but professional
+- no marketing fluff
+
+------------------------------------------------
+COLOR SYSTEM:
+- neutral base (light & dark mode ready)
+- ONE calm primary accent (soft blue or sage green)
+- grayscale-heavy UI
+- color only to guide attention
+
+------------------------------------------------
+TYPOGRAPHY:
+- modern SaaS font (Inter / SF Pro)
+- clear hierarchy
+- accessibility-focused contrast
+
+------------------------------------------------
+PAGES / ROUTES (React Router Ready):
+
+1. Landing Page (/)
+   - SaaS-style landing (not salesy)
+   - clear value proposition
+   - single CTA: “Start your journey”
+   - 3-step explanation
+
+2. Smart Registration – Multi-Step (/onboarding)
+   - SaaS onboarding flow
+   - one question per screen
+   - progress indicator
+   - Redux-managed state
+   - calm, non-judgmental microcopy
+
+3. Main SaaS Dashboard (/dashboard)
+   - sidebar + main content
+   - progress toward 100%
+   - “Next best action” card
+   - roadmap / checklist hybrid
+   - locked/unlocked steps
+
+4. CV Builder (/cv-builder)
+   - split-view SaaS layout
+   - form + live preview
+   - auto-save feedback
+
+5. Interview Preparation (/interview)
+   - checklist-based SaaS UI
+   - expandable cards
+   - progress per section
+
+6. Skill Hub (/skills)
+   - SaaS learning dashboard
+   - card-based modules
+   - progress bars
+
+------------------------------------------------
+REUSABLE COMPONENTS (IMPORTANT):
+- AppLayout
+- Sidebar
+- TopNavbar
+- LanguageSwitcher
+- Button
+- Card
+- ProgressBar
+- Stepper
+- Modal
+- FormInput
+- ChecklistItem
+
+------------------------------------------------
+UX PRINCIPLES:
+- SaaS clarity over visual effects
+- guide users quietly
+- never overwhelm
+- always show the next step
+- reduce cognitive load
+
+------------------------------------------------
+DELIVERABLE:
+- High-fidelity SaaS UI design
+- React-ready component structure
+- Tailwind-based design system
+- i18n-ready layouts
+- Desktop-first, responsive
+
+IMPORTANT:
+This must look and feel like a REAL SaaS React application
+used by thousands of users.
+NOT a concept. NOT a Dribbble shot. NOT a fantasy.
