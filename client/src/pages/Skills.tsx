@@ -224,13 +224,13 @@ export default function Skills() {
   useEffect(() => {
     if (savedProgress && !initialized) {
       const loadedModules = initialSkillModules.map(module => {
-        const savedModule = savedProgress.modules.find(m => m.id === module.id);
+        const savedModule = savedProgress.modules?.find(m => m.id === module.id);
         if (savedModule) {
           return {
             ...module,
-            completedLessons: savedModule.completedLessons,
+            completedLessons: savedModule.completedLessons ?? 0,
             status: savedModule.status as SkillModule['status'],
-            locked: savedModule.locked,
+            locked: savedModule.locked ?? false,
           };
         }
         return module;

@@ -12,9 +12,18 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
+  const baseUrl = 'http://localhost:5000';
+  const fullUrl = url.startsWith('/api') ? `${baseUrl}${url}` : url;
+
+  const token = localStorage.getItem('auth_token');
+  const headers: Record<string, string> = {
+    ...(data ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+  };
+
+  const res = await fetch(fullUrl, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -29,7 +38,17 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
+    const baseUrl = 'http://localhost:5000';
+    const url = queryKey.join("/");
+    const fullUrl = url.startsWith('/api') ? `${baseUrl}${url}` : url;
+
+    const token = localStorage.getItem('auth_token');
+    const headers: Record<string, string> = {
+      ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+    };
+
+    const res = await fetch(fullUrl, {
+      headers,
       credentials: "include",
     });
 

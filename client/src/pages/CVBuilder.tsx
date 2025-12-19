@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { AppLayout } from '@/components/AppLayout';
@@ -11,6 +12,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Collapsible,
   CollapsibleContent,
@@ -25,10 +32,17 @@ import {
   Briefcase,
   GraduationCap,
   Wrench,
-  Languages,
+  Languages as LanguagesIcon,
   Loader2,
+  Sparkles,
+  FileText,
+  Download,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TemplateSelectionDialog } from '@/components/TemplateSelectionDialog';
+import { CVExportPanel } from '@/components/CVExportPanel';
+import { AIAssistantDialog } from '@/components/AIAssistantDialog';
+import type { CVTemplate } from '@/components/CVTemplates';
 import type { CVData, InsertCVData } from '@shared/schema';
 
 interface Experience {
@@ -62,7 +76,6 @@ const emptyPersonalInfo = {
   location: '',
   summary: '',
 };
-
 function CVBuilderSkeleton() {
   return (
     <div className="flex h-full">
@@ -89,12 +102,20 @@ export default function CVBuilder() {
   const [saved, setSaved] = useState(false);
   const [initialized, setInitialized] = useState(false);
 
+  const [selectedTemplate, setSelectedTemplate] = useState<CVTemplate | null>(null);
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [cvLanguage, setCvLanguage] = useState('en');
+
   const [personalInfo, setPersonalInfo] = useState(emptyPersonalInfo);
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [education, setEducation] = useState<Education[]>([]);
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkill, setNewSkill] = useState('');
   const [languages, setLanguages] = useState<LanguageEntry[]>([]);
+
+  const [cvSuggestions, setCvSuggestions] = useState<string>('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showAIAssistant, setShowAIAssistant] = useState(false);
 
   const [openSections, setOpenSections] = useState({
     personal: true,
@@ -104,6 +125,62 @@ export default function CVBuilder() {
     languages: false,
   });
 
+  const handleAIComplete = (cvData: any) => {
+    // Apply AI-generated CV data
+    if (cvData.personalInfo) {
+      setPersonalInfo(cvData.personalInfo);
+    }
+    if (cvData.experience) {
+      setExperiences(cvData.experience);
+    }
+    if (cvData.education) {
+      setEducation(cvData.education);
+    }
+    if (cvData.skills) {
+      setSkills(cvData.skills);
+    }
+    if (cvData.languages) {
+      setLanguages(cvData.languages);
+    }
+  };
+
+  const handleTranslationComplete = (translatedData: any) => {
+    // Update the form with translated content
+    if (translatedData.personalInfo) {
+      setPersonalInfo({
+        ...personalInfo,
+        summary: translatedData.personalInfo.summary || personalInfo.summary
+      });
+    }
+    
+    if (translatedData.experience) {
+      setExperiences(translatedData.experience.map((exp: any) => ({
+        id: exp.id || Date.now().toString(),
+        company: exp.company || '',
+        position: exp.position || '',
+        startDate: exp.startDate || '',
+        endDate: exp.endDate || '',
+        description: exp.description || '',
+        current: exp.current || false,
+      })));
+    }
+    
+    if (translatedData.education) {
+      setEducation(translatedData.education.map((edu: any) => ({
+        id: edu.id || Date.now().toString(),
+        institution: edu.institution || '',
+        degree: edu.degree || '',
+        field: edu.field || '',
+        startDate: edu.startDate || '',
+        endDate: edu.endDate || '',
+      })));
+    }
+    
+    if (translatedData.skills) {
+      setSkills(translatedData.skills);
+    }
+  };
+
   const { data: cvData, isLoading } = useQuery<CVData>({
     queryKey: ['/api/cv/current'],
     retry: false,
@@ -111,14 +188,40 @@ export default function CVBuilder() {
 
   useEffect(() => {
     if (cvData && !initialized) {
-      setPersonalInfo(cvData.personalInfo || emptyPersonalInfo);
-      setExperiences(cvData.experience || []);
-      setEducation(cvData.education || []);
+      setPersonalInfo({
+        fullName: cvData.personalInfo?.fullName || '',
+        email: cvData.personalInfo?.email || '',
+        phone: cvData.personalInfo?.phone || '',
+        location: cvData.personalInfo?.location || '',
+        summary: cvData.personalInfo?.summary || '',
+      });
+      setExperiences(cvData.experience?.map(exp => ({
+        id: exp.id || Date.now().toString(),
+        company: exp.company || '',
+        position: exp.position || '',
+        startDate: exp.startDate || '',
+        endDate: exp.endDate || '',
+        description: exp.description || '',
+        current: exp.current || false,
+      })) || []);
+      setEducation(cvData.education?.map(edu => ({
+        id: edu.id || Date.now().toString(),
+        institution: edu.institution || '',
+        degree: edu.degree || '',
+        field: edu.field || '',
+        startDate: edu.startDate || '',
+        endDate: edu.endDate || '',
+      })) || []);
       setSkills(cvData.skills || []);
-      setLanguages(cvData.languages || []);
+      setLanguages(cvData.languages?.map(lang => ({
+        language: lang.language || '',
+        level: lang.level || '',
+      })) || []);
       setInitialized(true);
     } else if (!isLoading && !cvData && !initialized) {
       setInitialized(true);
+      // Show template selection for new CVs
+      setShowTemplateDialog(true);
     }
   }, [cvData, isLoading, initialized]);
 
@@ -180,6 +283,60 @@ export default function CVBuilder() {
         exp.id === id ? { ...exp, [field]: value } : exp
       )
     );
+  };
+
+  const improveExperience = async (exp: Experience) => {
+    try {
+      const res = await fetch("http://localhost:5000/api/ai/improve-experience", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          position: exp.position,
+          description: exp.description,
+          language: i18n.language,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to improve experience");
+      }
+
+      const data = await res.json();
+
+      updateExperience(exp.id, "description", data.improved);
+    } catch (error) {
+      console.error("Error improving experience:", error);
+      // Could add toast notification here
+    }
+  };
+
+  const getCvSuggestions = async () => {
+    try {
+      const cvData = {
+        personalInfo,
+        experience: experiences,
+        education,
+        skills,
+        languages,
+      };
+
+      const res = await fetch("http://localhost:5000/api/ai/cv-suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cvData),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to get CV suggestions");
+      }
+
+      const data = await res.json();
+      setCvSuggestions(data.suggestions);
+      setShowSuggestions(true);
+    } catch (error) {
+      console.error("Error getting CV suggestions:", error);
+      // Could add toast notification here
+    }
   };
 
   const addEducation = () => {
@@ -291,6 +448,14 @@ export default function CVBuilder() {
                     {t('cv.autoSaved')}
                   </span>
                 )}
+                <Button 
+                  variant="outline"
+                  onClick={() => setShowAIAssistant(true)}
+                  className="gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  AI Assistant
+                </Button>
                 <Button 
                   onClick={handleSave} 
                   disabled={saveCVMutation.isPending}
@@ -449,6 +614,14 @@ export default function CVBuilder() {
                                 rows={3}
                                 data-testid={`input-description-${exp.id}`}
                               />
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => improveExperience(exp)}
+                                className="mt-2"
+                              >
+                                {t('cv.actions.improveWithAI')}
+                              </Button>
                             </div>
                           </div>
                         ))}
@@ -595,7 +768,7 @@ export default function CVBuilder() {
 
               <Card>
                 <Collapsible open={openSections.languages} onOpenChange={() => toggleSection('languages')}>
-                  <SectionHeader section="languages" icon={Languages} title={t('cv.sections.languages')} />
+                  <SectionHeader section="languages" icon={LanguagesIcon} title={t('cv.sections.languages')} />
                   <CollapsibleContent>
                     <CardContent className="pt-0 pb-4">
                       <div className="space-y-4">
@@ -651,8 +824,54 @@ export default function CVBuilder() {
         </div>
 
         <div className="w-[400px] flex-shrink-0 bg-muted/30 overflow-auto p-6 hidden lg:block">
-          <div className="sticky top-0">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+          <div className="sticky top-0 space-y-4">
+            {selectedTemplate && (
+              <Card className="bg-background border-2" style={{ borderColor: selectedTemplate.color }}>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Selected Template
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2">
+                    <div className={cn(
+                      "w-10 h-10 rounded-lg flex items-center justify-center",
+                      selectedTemplate.color
+                    )}>
+                      <selectedTemplate.icon className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <div className="font-medium">{selectedTemplate.name}</div>
+                      <div className="text-xs text-muted-foreground">{selectedTemplate.description}</div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowTemplateDialog(true)}
+                    className="w-full mt-3"
+                  >
+                    Change Template
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            <CVExportPanel
+              cvData={{
+                personalInfo,
+                experience: experiences,
+                education,
+                skills,
+                languages,
+              }}
+              currentLanguage={cvLanguage}
+              onLanguageChange={setCvLanguage}
+              onTranslationComplete={handleTranslationComplete}
+            />
+
+            <h2 className="text-lg font-semibold flex items-center gap-2">
               {t('cv.preview')}
               {saved && (
                 <Badge variant="secondary" className="text-xs gap-1">
@@ -661,24 +880,27 @@ export default function CVBuilder() {
                 </Badge>
               )}
             </h2>
-            <Card className="bg-background">
-              <CardContent className="p-6">
+            <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
+              <CardContent className="p-8">
                 <div className="space-y-6">
-                  <div className="text-center border-b pb-4">
-                    <h3 className="text-xl font-semibold">
+                  <div className="text-center pb-6 border-b-2 border-primary/20">
+                    <h3 className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
                       {personalInfo.fullName || 'Your Name'}
                     </h3>
-                    <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
-                      {personalInfo.email && <div>{personalInfo.email}</div>}
-                      {personalInfo.phone && <div>{personalInfo.phone}</div>}
-                      {personalInfo.location && <div>{personalInfo.location}</div>}
+                    <div className="text-sm text-muted-foreground mt-2 space-y-1">
+                      {personalInfo.email && <div className="flex items-center justify-center gap-2">📧 {personalInfo.email}</div>}
+                      {personalInfo.phone && <div className="flex items-center justify-center gap-2">📞 {personalInfo.phone}</div>}
+                      {personalInfo.location && <div className="flex items-center justify-center gap-2">📍 {personalInfo.location}</div>}
                     </div>
                   </div>
 
                   {personalInfo.summary && (
-                    <div>
-                      <h4 className="text-sm font-semibold mb-2">Professional Summary</h4>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
+                    <div className="bg-primary/5 p-4 rounded-lg border border-primary/10">
+                      <h4 className="text-sm font-bold mb-2 flex items-center gap-2 text-primary">
+                        <FileText className="w-4 h-4" />
+                        Professional Summary
+                      </h4>
+                      <p className="text-sm text-foreground leading-relaxed">
                         {personalInfo.summary}
                       </p>
                     </div>
@@ -686,16 +908,22 @@ export default function CVBuilder() {
 
                   {experiences.length > 0 && (
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Experience</h4>
-                      <div className="space-y-3">
+                      <h4 className="text-sm font-bold mb-3 flex items-center gap-2 text-primary">
+                        <Briefcase className="w-4 h-4" />
+                        Experience
+                      </h4>
+                      <div className="space-y-4">
                         {experiences.map((exp) => (
-                          <div key={exp.id} className="text-sm">
-                            <div className="font-medium">{exp.position || 'Position'}</div>
-                            <div className="text-muted-foreground">
-                              {exp.company || 'Company'} | {exp.startDate || 'Start'} - {exp.current ? 'Present' : exp.endDate || 'End'}
+                          <div key={exp.id} className="text-sm border-l-2 border-primary/30 pl-4 py-2">
+                            <div className="font-semibold text-base">{exp.position || 'Position'}</div>
+                            <div className="text-primary font-medium">
+                              {exp.company || 'Company'} 
+                            </div>
+                            <div className="text-xs text-muted-foreground mb-2">
+                              {exp.startDate || 'Start'} - {exp.current ? 'Present' : exp.endDate || 'End'}
                             </div>
                             {exp.description && (
-                              <p className="text-muted-foreground mt-1 text-xs">
+                              <p className="text-foreground/80 mt-2 text-sm leading-relaxed">
                                 {exp.description}
                               </p>
                             )}
@@ -707,13 +935,17 @@ export default function CVBuilder() {
 
                   {education.length > 0 && (
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Education</h4>
-                      <div className="space-y-3">
+                      <h4 className="text-sm font-bold mb-3 flex items-center gap-2 text-primary">
+                        <GraduationCap className="w-4 h-4" />
+                        Education
+                      </h4>
+                      <div className="space-y-4">
                         {education.map((edu) => (
-                          <div key={edu.id} className="text-sm">
-                            <div className="font-medium">{edu.degree || 'Degree'} in {edu.field || 'Field'}</div>
-                            <div className="text-muted-foreground">
-                              {edu.institution || 'Institution'} | {edu.startDate || 'Start'} - {edu.endDate || 'End'}
+                          <div key={edu.id} className="text-sm border-l-2 border-primary/30 pl-4 py-2">
+                            <div className="font-semibold">{edu.degree || 'Degree'} in {edu.field || 'Field'}</div>
+                            <div className="text-primary font-medium">{edu.institution || 'Institution'}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {edu.startDate || 'Start'} - {edu.endDate || 'End'}
                             </div>
                           </div>
                         ))}
@@ -723,10 +955,13 @@ export default function CVBuilder() {
 
                   {skills.length > 0 && (
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Skills</h4>
-                      <div className="flex flex-wrap gap-1">
+                      <h4 className="text-sm font-bold mb-3 flex items-center gap-2 text-primary">
+                        <Wrench className="w-4 h-4" />
+                        Skills
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
                         {skills.map((skill) => (
-                          <Badge key={skill} variant="secondary" className="text-xs">
+                          <Badge key={skill} variant="default" className="text-xs px-3 py-1">
                             {skill}
                           </Badge>
                         ))}
@@ -753,6 +988,52 @@ export default function CVBuilder() {
           </div>
         </div>
       </div>
+
+      <Dialog open={showSuggestions} onOpenChange={setShowSuggestions}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              AI CV Suggestions
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="prose prose-sm max-w-none">
+              <pre className="whitespace-pre-wrap text-sm leading-relaxed">
+                {cvSuggestions}
+              </pre>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={() => setShowSuggestions(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <TemplateSelectionDialog
+        open={showTemplateDialog}
+        onClose={() => setShowTemplateDialog(false)}
+        onSelect={(template) => {
+          setSelectedTemplate(template);
+          setShowTemplateDialog(false);
+        }}
+      />
+
+      <AIAssistantDialog
+        open={showAIAssistant}
+        onOpenChange={setShowAIAssistant}
+        onComplete={handleAIComplete}
+        language={i18n.language}
+        currentData={{
+          personalInfo,
+          experience: experiences,
+          education,
+          skills,
+          languages
+        }}
+      />
     </AppLayout>
   );
 }

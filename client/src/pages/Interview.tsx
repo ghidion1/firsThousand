@@ -128,13 +128,13 @@ export default function Interview() {
   useEffect(() => {
     if (savedProgress && !initialized) {
       const loadedTopics = initialTopics.map(topic => {
-        const savedTopic = savedProgress.topics.find(t => t.id === topic.id);
+        const savedTopic = savedProgress.topics?.find(t => t.id === topic.id);
         if (savedTopic) {
           return {
             ...topic,
             items: topic.items.map(item => {
-              const savedItem = savedTopic.items.find(i => i.id === item.id);
-              return savedItem ? { ...item, completed: savedItem.completed } : item;
+              const savedItem = savedTopic.items?.find(i => i.id === item.id);
+              return savedItem ? { ...item, completed: savedItem.completed ?? false } : item;
             }),
           };
         }

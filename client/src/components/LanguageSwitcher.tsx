@@ -13,8 +13,9 @@ import { Globe } from 'lucide-react';
 
 const languages = [
   { code: 'en', name: 'English', flag: 'EN' },
-  { code: 'ro', name: 'Romana', flag: 'RO' },
-  { code: 'ru', name: 'Pусский', flag: 'RU' },
+  { code: 'es', name: 'Español', flag: 'ES' },
+  { code: 'ro', name: 'Română', flag: 'RO' },
+  { code: 'ru', name: 'Русский', flag: 'RU' },
   { code: 'de', name: 'Deutsch', flag: 'DE' },
 ];
 
